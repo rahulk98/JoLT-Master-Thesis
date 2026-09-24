@@ -1,0 +1,15 @@
+--index-url https://download.pytorch.org/whl/cu121
+--extra-index-url https://pypi.org/simple
+torch==2.5.1+cu121
+transformers==5.5.4
+accelerate==1.13.0
+tensorly==0.9.0
+huggingface-hub==1.10.1
+fsspec==2026.2.0
+numpy<2.3
+matplotlib
+scipy
+python-dotenv
+datasets==4.8.4
+sentencepiece==0.2.1
+rouge==1.0.1

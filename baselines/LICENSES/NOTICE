@@ -1,0 +1,30 @@
+Third-party code vendored under baselines/. Each entry gives
+the upstream repository, the pinned commit, the license, and the files copied.
+KIVI and ReCalKV license texts are in this directory. Everything else under baselines/ is original code released under
+the repository's MIT license (see ../../LICENSE).
+
+KIVI
+  upstream: https://github.com/jy-yuan/KIVI
+  commit:   876b4d2d08e3b1d5f70d0969c299d8c7c42ddfb6
+  license:  MIT (KIVI_LICENSE)
+  vendored: quant/new_pack.py, the pure-PyTorch scheme functions
+            quant_and_pack_kcache, quant_and_pack_vcache,
+            unpack_and_dequant_kcache, unpack_and_dequant_vcache,
+            pack_tensor, unpack_tensor
+            -> baselines/kivi/vendor/new_pack.py
+            The Triton and CUDA kernels are not included; the baseline
+            simulates the scheme in PyTorch.
+
+ReCalKV
+  upstream: https://github.com/XIANGLONGYAN/ReCalKV
+  commit:   ea548d5c6c648316f009770a2e54b80fa16c6b06
+  license:  Apache-2.0 (RECALKV_LICENSE)
+  vendored: palu/model/modules/svd_linear.py, the HSR core functions
+            center_matrix, compute_gram_matrix, greedy_grouping; comments
+            and docstrings removed, logic unchanged
+            -> baselines/recalkv/vendor/svd_linear_excerpt.py
+            Weight-space model surgery, whitening and OVC updates are not
+            vendored.
+
+PALU, xKV, KQ-SVD, TurboQuant, per-head SVD, int4 per-channel, int8
+per-channel and fp8 e4m3 contain no vendored code; they are reimplemented from the papers.

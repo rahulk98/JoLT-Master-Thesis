@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Models, datasets, extracted caches, and experiment outputs
+models/
+data/
+outputs/
+results/
+plots/
+.ruler_upstream/
+ruler_official_generated*/
+*.jsonl
+*.png
+*.pdf
+*.log
+*.pt
+
+# OS and editor
+.DS_Store
+
+# Held back until Paper 2 is released
+experiments/paper2_jolt/
+README_paper2.md
