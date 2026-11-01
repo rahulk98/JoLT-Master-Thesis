@@ -251,28 +251,38 @@ class JointTuckerJLAllocator(RankAllocator):
             if self.uniform_rank
             else self._solve_inner_joint
         )
-        best: tuple[list[list[int]], list[int]] | None = None
-        for _ in range(self.max_outer):
-            mid = (lo * hi) ** 0.5
-            ranks_list, bits_list = inner(
-                mid,
+        def solve(lam: float) -> tuple[list[list[int]], list[int]]:
+            return inner(
+                lam,
                 per_group_sigmas,
                 per_group_dims,
                 per_group_max,
                 per_group_eps2,
                 dtype_bytes,
             )
+
+        # Feasible iterates only: keep the largest bytes <= target_bytes.
+        best: tuple[list[list[int]], list[int]] | None = None
+        best_bytes = -1
+        for _ in range(self.max_outer):
+            mid = (lo * hi) ** 0.5
+            ranks_list, bits_list = solve(mid)
             cur = total_bytes_for(ranks_list, bits_list)
-            if abs(cur - target_bytes) <= self.tol_frac * target_bytes:
-                best = (ranks_list, bits_list)
-                break
             if cur > target_bytes:
                 lo = mid
-            else:
-                hi = mid
-            best = (ranks_list, bits_list)
+                continue
+            hi = mid
+            if cur > best_bytes:
+                best, best_bytes = (ranks_list, bits_list), cur
+            if cur >= target_bytes * (1 - self.tol_frac):
+                break
 
-        assert best is not None
+        if best is None:
+            best = solve(1e30)
+            if total_bytes_for(*best) > target_bytes:
+                raise ValueError(
+                    "Budget infeasible: even the minimum-rank allocation violates the target"
+                )
         ranks_out = [tuple(int(r) for r in best[0][g]) for g in range(len(groups))]
         bits_out = [int(b) for b in best[1]]
         return ranks_out, bits_out

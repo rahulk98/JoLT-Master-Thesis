@@ -124,23 +124,33 @@ class LagrangianRankAllocator(RankAllocator):
         max_sigma2 = float((all_sigmas ** 2).max()) if all_sigmas.numel() else 1.0
         lo, hi = 1e-12, max(max_sigma2, 1e-6) * 1e6
 
+        def solve(lam: float) -> list[list[int]]:
+            return self._solve_inner(
+                lam, per_group_sigmas, per_group_dims, per_group_max, dtype_bytes
+            )
+
+        # Feasible iterates only: keep the largest bytes <= target_bytes.
         best_ranks = None
+        best_bytes = -1
         for _ in range(self.max_outer):
             mid = (lo * hi) ** 0.5
-            ranks_list = self._solve_inner(
-                mid, per_group_sigmas, per_group_dims, per_group_max, dtype_bytes
-            )
+            ranks_list = solve(mid)
             cur = total_bytes_for_ranks(ranks_list)
-            if abs(cur - target_bytes) <= self.tol_frac * target_bytes:
-                best_ranks = ranks_list
-                break
             if cur > target_bytes:
                 lo = mid
-            else:
-                hi = mid
-            best_ranks = ranks_list
+                continue
+            hi = mid
+            if cur > best_bytes:
+                best_ranks, best_bytes = ranks_list, cur
+            if cur >= target_bytes * (1 - self.tol_frac):
+                break
 
-        assert best_ranks is not None
+        if best_ranks is None:
+            best_ranks = solve(1e30)
+            if total_bytes_for_ranks(best_ranks) > target_bytes:
+                raise ValueError(
+                    "Budget infeasible: even the minimum-rank allocation violates the target"
+                )
         return [tuple(int(r) for r in best_ranks[g]) for g in range(len(groups))]
 
     def allocate(
